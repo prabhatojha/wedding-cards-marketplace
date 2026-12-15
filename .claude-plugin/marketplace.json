@@ -1,0 +1,12 @@
+{
+  "name": "wedding-cards-marketplace",
+  "owner": { "name": "Prabhat Ojha" },
+  "metadata": { "description": "Animated wedding-invitation templates with a live web form" },
+  "plugins": [
+    {
+      "name": "wedding-cards",
+      "source": "./plugins/wedding-cards",
+      "description": "Animated wedding-invitation templates with a live web form"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "wedding-cards",
+  "version": "0.1.0",
+  "author": { "name": "Prabhat Ojha" },
+  "license": "MIT",
+  "description": "Premium animated wedding-invitation templates (silk, heart, Greek doors, royal, garden, beige) drawn by code, with a live web form. Renders full-screen 9:16 videos.",
+  "keywords": ["wedding", "invitation", "animation", "video", "template"]
+}

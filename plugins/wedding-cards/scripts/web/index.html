@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silk Wedding Invitation</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4efe8;color:#3d2f25;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  main{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;padding:24px}
+  form{width:340px;background:#fff;border-radius:14px;padding:22px;box-shadow:0 4px 24px rgba(60,40,20,.08);align-self:flex-start}
+  h1{font:400 26px Didot,"Bodoni 72",Georgia,serif;margin:0 0 14px}
+  label{display:block;font-size:12px;letter-spacing:.04em;margin:10px 0 3px;color:#7a6555}
+  input,select{width:100%;padding:9px 10px;border:1px solid #ddd2c6;border-radius:8px;font:inherit;background:#fff}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:#8a6232;color:#fff;font:inherit;cursor:pointer}
+  #stage{height:min(92vh,840px,(100vw - 48px)*16/9);aspect-ratio:9/16;border-radius:26px;overflow:hidden;box-shadow:0 14px 44px rgba(60,40,20,.28)}
+  canvas#gl{width:100%;height:100%;display:block;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <form id="f" autocomplete="off">
+    <h1>Your invitation</h1>
+    <div class="row">
+      <div><label for="bride">Bride</label><input id="bride" value="Aanya" maxlength="24"></div>
+      <div><label for="groom">Groom</label><input id="groom" value="Arjun" maxlength="24"></div>
+    </div>
+    <label for="top">Opening line</label><input id="top" value="Together with their families" maxlength="60">
+    <label for="msg1">Message, line 1</label><input id="msg1" value="request the pleasure of your company" maxlength="60">
+    <label for="msg2">Message, line 2</label><input id="msg2" value="at their wedding celebration" maxlength="60">
+    <div class="row">
+      <div><label for="date">Date</label><input id="date" type="date" value="2027-02-14"></div>
+      <div><label for="time">Time</label><input id="time" type="time" value="18:00"></div>
+    </div>
+    <label for="place">Venue</label><input id="place" value="The Garden Palace, Jaipur" maxlength="60">
+    <div class="row">
+      <div><label for="silk">Silk colour</label>
+        <select id="silk">
+          <option value="f3e0cc,967060">Champagne</option><option value="f8f3ea,a39a90">Ivory</option>
+          <option value="f4cdd0,945863">Blush</option><option value="2f8a6c,06281f">Emerald</option>
+          <option value="a82c44,30040e">Wine</option><option value="35599c,07112e">Royal blue</option>
+        </select></div>
+      <div><label for="metal">Foil</label>
+        <select id="metal"><option value="b98c46,6e4a18">Gold</option><option value="b9bdc6,5b5f6a">Silver</option><option value="c98a72,7c4636">Rose gold</option></select></div>
+    </div>
+    <button type="button" id="replay">Replay opening</button>
+  </form>
+  <div id="stage"><canvas id="gl" width="1080" height="1920" aria-label="Animated invitation preview"></canvas></div>
+</main>
+<script>
+"use strict";
+const W = 1080, H = 1920, $ = id => document.getElementById(id);
+const gl = $("gl").getContext("webgl", {antialias: false});
+
+const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return [c, c.getContext("2d")]; };
+const [paperC, P] = mk(), [embC, E] = mk(), [heartC, Hc] = mk();
+const rgb = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+let seed = 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+function fit(c, text, px, family, max, style = "") {          // shrink long wording to fit
+  let s = px;
+  do { c.font = `${style} ${s}px ${family}`; s -= 2; } while (c.measureText(text).width > max && s > 16);
+}
+const SCRIPT = '"Snell Roundhand","Great Vibes",cursive', DIDOT = 'Didot,"Bodoni 72",Georgia,serif', BASK = 'Baskerville,Georgia,serif';
+
+function leaf(c, x, y, a, len, wd) {
+  c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, 0);
+  c.quadraticCurveTo(len * .5, -wd * 1.8, len, 0); c.quadraticCurveTo(len * .5, wd * 1.8, 0, 0); c.fill(); c.restore();
+}
+function blossom(c, x, y, r) {
+  const rot = rnd() * 6.3;
+  for (let i = 0; i < 5; i++) { const a = rot + i * 1.2566; c.beginPath(); c.ellipse(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .48, r * .36, a, 0, 6.3); c.fill(); }
+}
+function garlands(c) {
+  seed = 7;
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    c.save(); c.translate(sx > 0 ? 0 : W, sy > 0 ? 0 : H); c.scale(sx, sy);
+    for (const [end, bend] of [[[430, 90], [200, 20]], [[80, 520], [20, 250]], [[270, 260], [180, 90]]]) {
+      const at = s => [0, 1].map(k => (1 - s) ** 2 * 10 + 2 * s * (1 - s) * bend[k] + s * s * end[k]);
+      c.lineWidth = 3; c.beginPath(); c.moveTo(10, 10); c.quadraticCurveTo(...bend, ...end); c.stroke();
+      for (let s = .1; s < 1; s += .07) {
+        const p = at(s), q = at(s + .02), a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+        for (const side of [-1, 1]) leaf(c, p[0], p[1], a + side * (.6 + rnd() * .45), (34 + rnd() * 28) * (1 - s / 2.4), 9 + rnd() * 6);
+      }
+      blossom(c, ...end, 24);
+    }
+    for (const [x, y, r] of [[88, 92, 66], [222, 70, 40], [66, 232, 44]]) blossom(c, x, y, r);
+    c.restore();
+  }
+}
+function spacedText(c, text, y) {
+  if ("letterSpacing" in c) c.letterSpacing = "5px";
+  c.fillText(text.toUpperCase(), W / 2, y);
+  if ("letterSpacing" in c) c.letterSpacing = "0px";
+}
+
+function build() {
+  const v = id => $(id).value.trim();
+  const bride = v("bride"), groom = v("groom");
+  const d = v("date") ? new Date(v("date") + "T12:00") : null;
+  const dateLine = d ? `${d.toLocaleDateString("en-GB", {weekday: "long"})}  ·  ${d.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}`.toUpperCase() : "";
+  const timeLine = v("time") ? "at " + new Date("2000-01-01T" + v("time")).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}) : "";
+  const [metal, metalDark] = v("metal").split(",").map(h => "#" + h);
+
+  // cotton paper with blind-embossed florals
+  P.fillStyle = "#f6f1e8"; P.fillRect(0, 0, W, H);
+  const img = P.getImageData(0, 0, W, H); seed = 3;
+  for (let i = 0; i < img.data.length; i += 4) { const n = (rnd() - .5) * 11; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
+  P.putImageData(img, 0, 0);
+  for (const [dx, dy, col] of [[3, 4, "rgba(140,115,90,.42)"], [-3, -3, "rgba(255,255,255,.95)"], [0, 0, "#f4eee4"]]) {
+    P.save(); P.translate(dx, dy); P.filter = "blur(1.5px)"; P.fillStyle = P.strokeStyle = col;
+    garlands(P); P.lineWidth = 7; P.strokeRect(46, 46, W - 92, H - 92); P.restore();
+  }
+  const foil = P.createLinearGradient(0, 300, W, 1600);
+  [0, .25, .5, .75, 1].forEach((s, i) => foil.addColorStop(s, i % 2 ? metalDark : metal));
+  P.fillStyle = foil; P.textAlign = "center";
+  for (let i = 0; i < 12; i++) leaf(P, W / 2, 372, i * Math.PI / 6, 46, 7);
+  fit(P, v("top").toUpperCase(), 32, DIDOT, 760); spacedText(P, v("top"), 508);
+  fit(P, bride, 180, SCRIPT, 840); P.fillText(bride, W / 2, 725);
+  P.font = `90px ${SCRIPT}`; P.fillText("&", W / 2, 840);
+  fit(P, groom, 180, SCRIPT, 840); P.fillText(groom, W / 2, 1000);
+  for (const y of [1070, 1330]) { P.fillRect(330, y, 175, 2); P.fillRect(575, y, 175, 2); leaf(P, W / 2 - 12, y + 1, 0, 24, 8); }
+  [v("msg1"), v("msg2")].forEach((t, i) => { fit(P, t, 42, BASK, 820, "italic"); P.fillText(t, W / 2, 1148 + i * 58); });
+  fit(P, dateLine, 42, DIDOT, 840); P.fillText(dateLine, W / 2, 1428);
+  fit(P, timeLine, 38, BASK, 700, "italic"); P.fillText(timeLine, W / 2, 1488);
+  fit(P, v("place"), 46, BASK, 860); P.fillText(v("place"), W / 2, 1562);
+
+  // stitching carried by the silk: red channel = florals, green channel = wording
+  E.fillStyle = "#000"; E.fillRect(0, 0, W, H); E.globalCompositeOperation = "lighter";
+  E.fillStyle = E.strokeStyle = "#f00"; garlands(E); E.lineWidth = 6; E.strokeRect(34, 34, W - 68, H - 68);
+  E.fillStyle = "#0f0"; E.textAlign = "center";
+  E.font = `46px ${DIDOT}`; spacedText(E, "The wedding of", 470);
+  fit(E, `${bride} & ${groom}`, 112, SCRIPT, 900); E.fillText(`${bride} & ${groom}`, W / 2, 640);
+  E.globalCompositeOperation = "source-over";
+
+  // heart clasp
+  Hc.clearRect(0, 0, W, H); Hc.save(); Hc.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120 * 2 * Math.PI, k = 165 / 16;
+    Hc.lineTo(W / 2 + 16 * Math.sin(t) ** 3 * k, 980 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2.5) * k);
+  }
+  const g = Hc.createRadialGradient(W / 2 - 60, 900, 10, W / 2, 990, 230);
+  g.addColorStop(0, "#fff2cc"); g.addColorStop(.25, metal); g.addColorStop(1, metalDark);
+  Hc.shadowColor = "rgba(60,35,20,.5)"; Hc.shadowBlur = 30; Hc.shadowOffsetY = 16; Hc.fillStyle = g; Hc.fill(); Hc.restore();
+  const mono = `${bride.charAt(0)} & ${groom.charAt(0)}`;
+  Hc.textAlign = "center"; Hc.textBaseline = "middle"; Hc.font = `96px ${SCRIPT}`;
+  Hc.fillStyle = "#fff0c4"; Hc.fillText(mono, W / 2 + 2, 964); Hc.fillStyle = "#4a3010"; Hc.fillText(mono, W / 2, 961); Hc.textBaseline = "alphabetic";
+  upload();
+}
+
+const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+const FS = `precision highp float;
+uniform sampler2D paper,emb,heart; uniform float t; uniform vec3 silkA,silkB,metal,metalD;
+float sm(float a,float b,float x){float u=clamp((x-a)/(b-a),0.,1.);return u*u*u*(u*(u*6.-15.)+10.);}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y)*2.-1.;}
+float edgeAt(float y){
+  float d=y-1000., lag=(sqrt(d*d+176400.)-420.)/1920.;
+  float op=sm(1.9+lag*1.1,4.9+lag*1.5,t);
+  return max(554.-670.*op+sin(3.14159*op)*(70.*sin(y/330.+1.2+t*.9)+110.*(y/1920.-.45)),-60.);}
+float fold(float x,float y,float side){
+  float edge=edgeAt(y), u=clamp(x/max(edge+60.,1.),0.,1.2), q=clamp(1.-(edge+60.)/614.,0.,1.);
+  float sway=.45*sin(t*1.25+y/420.)+.25*sin(t*.8-y/210.), ph=side>0.?1.7:0., k=6.28318, e=(edge-x)/26.;
+  return (24.+58.*q)*sin(k*2.1*u+.9*sin(y/520.+ph)+sway*.7+ph)
+    +(6.+30.*q)*sin(k*4.6*u-1.4*sin(y/390.)-sway+ph*2.)
+    +(1.+11.*q)*sin(k*9.3*u+y/160.+sway*1.6)
+    +7.*sin((y+220.*u)/135.+t*1.1+ph)*(.4+.6*u)
+    +noise(vec2(x/40.,y/150.))*1.2-26.*exp(-e*e);}
+vec4 drape(vec2 s,float side){
+  float x=side<0.?s.x:1080.-s.x, y=s.y, edge=edgeAt(y);
+  float a=clamp(edge-x+.5,0.,1.); if(a<=0.) return vec4(0.);
+  float z=fold(x,y,side), zx=(fold(x+1.,y,side)-z)*(side<0.?1.:-1.), zy=fold(x,y+1.,side)-z;
+  vec3 n=normalize(vec3(-zx,-zy,1.)), L=normalize(vec3(-.45,-.55,.70));
+  float lam=dot(n,L); vec3 h=normalize(L+vec3(0.,0.,1.));
+  float nh=clamp(n.x*h.x+n.y*h.y*.35+n.z*h.z,0.,1.), valley=clamp(.5+z/150.,0.,1.);
+  vec3 col=mix(silkB,silkA,pow(clamp(lam*1.08,0.,1.),1.35))*(.82+.26*valley);
+  col+=pow(nh,22.)*mix(silkA,vec3(1.),.7)*.30+pow(nh,7.)*silkA*.12;
+  float tu=clamp(x/max(edge,1.)*554.,0.,590.), tx=side<0.?tu:1080.-tu;
+  vec4 m=texture2D(emb,vec2(tx/1080.,y/1920.));
+  vec3 gold=mix(metalD,metal*1.2,clamp(lam,0.,1.))+pow(nh,20.)*.5;
+  col=mix(col,gold,m.r*(.72+.13*sin((x+y)*1.7)));
+  float pale=dot(silkA,vec3(.333));
+  col=mix(col,(pale>.6?metalD*1.15:mix(metal,vec3(1.),.45))*(.8+.35*clamp(lam,0.,1.)),m.g*(1.-sm(1.8,2.7,t)));
+  col+=(noise(s*1.7)*.008+sin(tu*2.3)*.006+sin(y*2.1)*.005);
+  float hm=(edge-9.-x)/2.2; col=mix(col,metal*1.15,exp(-hm*hm)*.75);
+  return vec4(clamp(col,0.,1.),a);}
+void main(){
+  vec2 s=vec2(gl_FragCoord.x,1920.-gl_FragCoord.y);
+  float z=1.+.045*sm(3.5,8.,t); s=vec2(540.,960.)+(s-vec2(540.,960.))/z;
+  vec3 c=texture2D(paper,s/vec2(1080.,1920.)).rgb;
+  float sweep=sm(5.6,7.6,t), b=(s.x+s.y*.45-(-300.+sweep*2400.))/130.;
+  float ink=step(.12,c.r-c.b);
+  c=mix(c,vec3(1.,.94,.78),exp(-b*b)*.8*ink*step(.001,sweep)*step(sweep,.999));
+  float ex=edgeAt(s.y-26.), sh=max(1.-smoothstep(ex-10.,ex+60.,s.x),1.-smoothstep(ex-60.,ex+20.,1080.-s.x));
+  c*=1.-sh*.34-.12*(1.-sm(1.9,5.,t));
+  vec4 l=drape(s,-1.); c=mix(c,l.rgb,l.a);
+  vec4 r=drape(s,1.); c=mix(c,r.rgb,r.a);
+  float go=sm(1.3,2.3,t);
+  vec2 hs=vec2(540.,980.)+(s-vec2(540.,980.-90.*go))/(1.+.22*go);
+  vec4 h=texture2D(heart,hs/vec2(1080.,1920.)); c=mix(c,h.rgb,h.a*(1.-go));
+  gl_FragColor=vec4(c,1.);}`;
+
+const textures = [];
+function upload() {
+  [paperC, embC, heartC].forEach((c, i) => {
+    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, textures[i]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  });
+}
+let U = {}, start = performance.now();
+function init() {
+  const prog = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(prog, s);
+  }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    textures[i] = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, textures[i]);
+    for (const [k, val] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
+  }
+  for (const n of ["paper", "emb", "heart", "t", "silkA", "silkB", "metal", "metalD"]) U[n] = gl.getUniformLocation(prog, n);
+  gl.uniform1i(U.paper, 0); gl.uniform1i(U.emb, 1); gl.uniform1i(U.heart, 2);
+}
+function colours() {
+  const [a, b] = $("silk").value.split(",").map(rgb), [m, md] = $("metal").value.split(",").map(rgb);
+  gl.uniform3fv(U.silkA, a); gl.uniform3fv(U.silkB, b); gl.uniform3fv(U.metal, m); gl.uniform3fv(U.metalD, md);
+}
+let frozen = null;                                   // window.seek(seconds) holds one moment for testing
+window.seek = s => { frozen = s; };
+function draw(now) {
+  gl.uniform1f(U.t, frozen ?? Math.min((now - start) / 1000, 9));
+  gl.drawArrays(gl.TRIANGLES, 0, 3); requestAnimationFrame(draw);
+}
+const replay = () => { frozen = null; start = performance.now(); };
+let timer;
+$("f").addEventListener("input", e => {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    build(); colours();
+    // show the part that changed: the cover for colour, the open card for wording
+    frozen = ["silk", "metal"].includes(e.target.id) ? .6 : ["bride", "groom"].includes(e.target.id) ? frozen ?? .6 : 8;
+  }, 200);
+});
+$("f").addEventListener("submit", e => e.preventDefault());
+$("replay").addEventListener("click", replay);
+$("gl").addEventListener("click", replay);
+init(); colours(); build(); document.fonts.ready.then(build); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
