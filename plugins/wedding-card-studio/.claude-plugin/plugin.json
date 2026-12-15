@@ -1,0 +1,8 @@
+{
+  "name": "wedding-card-studio",
+  "version": "0.1.0",
+  "description": "Design guide for premium animated wedding-invitation videos: silk, paper, foil and Greek-door looks, full-screen 9:16, smooth and flicker-free. Claude builds each card for the couple from these design rules.",
+  "author": { "name": "Prabhat Ojha" },
+  "license": "MIT",
+  "keywords": ["wedding", "invitation", "animation", "video", "design"]
+}

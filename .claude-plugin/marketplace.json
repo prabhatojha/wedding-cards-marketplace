@@ -7,6 +7,11 @@
       "name": "wedding-cards",
       "source": "./plugins/wedding-cards",
       "description": "Animated wedding-invitation templates with a live web form"
+    },
+    {
+      "name": "wedding-card-studio",
+      "source": "./plugins/wedding-card-studio",
+      "description": "Design guide for premium animated wedding-invitation videos (no scripts included)"
     }
   ]
 }
