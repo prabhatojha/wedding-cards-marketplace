@@ -26,7 +26,7 @@ Ready-made templates, all drawn by code (NumPy + Pillow) and rendered to full-sc
 2. **Check tools:** `python3 -c "import numpy, PIL, scipy"` and `which ffmpeg`. If something is missing, tell the user the install command and stop; do not install without asking.
 3. **Work on a copy.** The plugin folder is read-only, so copy the scripts to the user's project:
    `cp -R "${CLAUDE_PLUGIN_ROOT}/scripts" ./wedding-work` and work inside `./wedding-work`.
-   If `${CLAUDE_PLUGIN_ROOT}` is empty, find the folder with `find ~/.claude -type d -name wedding-cards -path "*plugins*"`.
+   If `${CLAUDE_PLUGIN_ROOT}` is empty, ask the user where the plugin folder is; do not search their home directory.
 4. **Personalise:** edit the `TEXT = dict(...)` block at the top of the chosen script (names, date line, time, venue). For `wedding_heart.py` and `wedding_royal.py`, which import `wedding.py`, also edit its `TEXT`. In `web/index.html`, the defaults are the `value="..."` attributes in the form.
    Check the weekday matches the date. Long names are not auto-fitted in the Python scripts: if a name is long, reduce its font size and look at a test frame.
 5. **Preview first:** render only a few frames, e.g. `python3 wedding_silk.py 0 130 240 383`, and look at them (one contact sheet). Fix overlaps (ornaments touching text, clipped letters) before the full render.
